@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>개체군 변동 실험실</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+KR:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#EFEAE0;
+    --paper-deep:#E5DFD1;
+    --ink:#2B2A24;
+    --ink-soft:#5C5947;
+    --line:#B9B29C;
+    --producer:#4C6B44;
+    --consumer1:#B9812E;
+    --consumer2:#8A3B32;
+    --ev-season:#3E6E8E;
+    --ev-disaster:#6E3E8E;
+    --ev-disease:#8E6E3E;
+    --ev-mutation:#2E8E6E;
+    --ab-temp:#B85C38;
+    --ab-sun:#C99A2E;
+    --ab-rain:#3E5C8E;
+    --ab-soil:#6B4A2E;
+    --paper-shadow: 0 1px 0 rgba(43,42,36,0.06);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(1200px 600px at 8% -10%, #F4F0E5 0%, var(--paper) 55%),
+      var(--paper);
+    color:var(--ink);
+    font-family:'IBM Plex Sans KR', sans-serif;
+    min-height:100vh;
+    padding:32px 20px 64px;
+  }
+  .wrap{max-width:1180px;margin:0 auto;}
+
+  header{
+    display:flex; justify-content:space-between; align-items:flex-end;
+    gap:24px; border-bottom:2px solid var(--ink);
+    padding-bottom:18px; margin-bottom:28px; flex-wrap:wrap;
+  }
+  .eyebrow{
+    font-family:'IBM Plex Mono', monospace; font-size:11px; letter-spacing:.14em;
+    text-transform:uppercase; color:var(--ink-soft); margin:0 0 6px;
+  }
+  h1{
+    font-family:'Fraunces', serif; font-optical-sizing:auto; font-weight:600;
+    font-size:clamp(28px,4vw,42px); margin:0; letter-spacing:-0.01em;
+  }
+  .field-diagram{
+    display:flex; gap:0; align-items:center;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft);
+  }
+  .fd-node{display:flex; flex-direction:column; align-items:center; gap:4px; min-width:64px;}
+  .fd-dot{width:14px;height:14px;border-radius:50%;border:2px solid var(--ink);}
+  .fd-arrow{width:34px;height:2px;background:var(--ink-soft);position:relative;margin:0 2px;top:-9px;}
+  .fd-arrow::after{content:"";position:absolute;right:-1px;top:-3px;border:4px solid transparent;border-left-color:var(--ink-soft);}
+
+  .stage{display:grid; grid-template-columns:360px 1fr; gap:24px; align-items:start;}
+  @media (max-width:880px){ .stage{grid-template-columns:1fr;} }
+
+  .panel{background:var(--paper-deep); border:1px solid var(--line); border-radius:2px; box-shadow: var(--paper-shadow);}
+
+  .controls{padding:22px 22px 18px;}
+  .group{margin-bottom:22px;}
+  .group:last-of-type{margin-bottom:8px;}
+  .group-title{
+    display:flex; align-items:center; gap:8px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.08em; text-transform:uppercase;
+    color:var(--ink-soft); margin-bottom:12px; padding-bottom:6px; border-bottom:1px dashed var(--line);
+  }
+  .swatch{width:10px;height:10px;border-radius:50%;flex:none;}
+  .sw-producer{background:var(--producer);}
+  .sw-c1{background:var(--consumer1);}
+  .sw-c2{background:var(--consumer2);}
+  .sw-gen{background:var(--ink);}
+  .sw-season{background:var(--ev-season);}
+  .sw-disaster{background:var(--ev-disaster);}
+  .sw-disease{background:var(--ev-disease);}
+  .sw-mutation{background:var(--ev-mutation);}
+  .sw-temp{background:var(--ab-temp);}
+  .sw-sun{background:var(--ab-sun);}
+  .sw-rain{background:var(--ab-rain);}
+  .sw-soil{background:var(--ab-soil);}
+
+  .field{margin-bottom:14px;}
+  .field:last-child{margin-bottom:0;}
+  .field-row{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;}
+  .field-label{font-size:13.5px; color:var(--ink);}
+  .field-value{
+    font-family:'IBM Plex Mono', monospace; font-size:13px; background:var(--paper);
+    border:1px solid var(--line); border-radius:2px; padding:1px 7px; min-width:52px; text-align:right;
+  }
+  input[type=range]{
+    width:100%; -webkit-appearance:none; appearance:none; height:4px;
+    background:var(--line); border-radius:2px; outline:none; margin:4px 0 2px;
+  }
+  input[type=range]::-webkit-slider-thumb{
+    -webkit-appearance:none; width:15px;height:15px;border-radius:50%;
+    background:var(--ink); border:2px solid var(--paper-deep); box-shadow:0 0 0 1px var(--ink); cursor:pointer;
+  }
+  input[type=range]::-moz-range-thumb{
+    width:15px;height:15px;border-radius:50%; background:var(--ink); border:2px solid var(--paper-deep);
+    box-shadow:0 0 0 1px var(--ink); cursor:pointer;
+  }
+  .hint{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .run-btn{
+    width:100%; margin-top:8px; padding:13px 16px; background:var(--ink); color:var(--paper);
+    border:none; border-radius:2px; font-family:'IBM Plex Mono', monospace; font-size:13px;
+    letter-spacing:.06em; text-transform:uppercase; cursor:pointer; transition:transform .12s ease, background .12s ease;
+  }
+  .run-btn:hover{background:#454235;}
+  .run-btn:active{transform:scale(0.99);}
+  .balance-btn{
+    width:100%; margin-top:10px; padding:12px 16px; background:transparent;
+    color:var(--producer); border:1.5px solid var(--producer); border-radius:2px;
+    font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:.05em;
+    text-transform:uppercase; cursor:pointer; transition:background .12s ease, color .12s ease;
+  }
+  .balance-btn:hover{background:var(--producer); color:var(--paper-deep);}
+  .balance-btn:active{transform:scale(0.99);}
+  .reset-link{
+    display:block; text-align:center; margin-top:10px; font-size:12px; color:var(--ink-soft);
+    text-decoration:underline; cursor:pointer; background:none; border:none; font-family:inherit;
+  }
+
+  details.advanced{margin-top:16px; border-top:1px dashed var(--line); padding-top:12px;}
+  details.advanced summary{
+    cursor:pointer; font-family:'IBM Plex Mono', monospace; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-soft);
+  }
+  details.advanced .field{margin-top:14px;}
+  .sub-heading{
+    font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase;
+    color:var(--ink-soft); margin:16px 0 8px;
+  }
+
+  .event-block{
+    border:1px solid var(--line); border-radius:2px; padding:10px 12px; margin-top:10px; background:var(--paper);
+  }
+  .event-block-head{display:flex; justify-content:space-between; align-items:center; gap:8px;}
+  .event-name{display:flex; align-items:center; gap:7px; font-size:13px; font-weight:600;}
+  .event-desc{font-size:11px; color:var(--ink-soft); margin-top:4px; line-height:1.5;}
+  .event-prob{margin-top:8px;}
+  .event-prob .field-row{margin-bottom:3px;}
+  .event-prob .field-label{font-size:11.5px; color:var(--ink-soft);}
+
+  .abiotic-readout{
+    margin-top:12px; padding:10px 12px; border:1px solid var(--line); border-radius:2px;
+    background:var(--paper-deep); font-size:12px; color:var(--ink-soft); line-height:1.6;
+  }
+  .abiotic-readout b{color:var(--ink);}
+  .switch{position:relative; display:inline-block; width:34px; height:19px; flex:none;}
+  .switch input{opacity:0; width:0; height:0;}
+  .switch .slider{
+    position:absolute; cursor:pointer; inset:0; background:var(--line);
+    transition:.15s; border-radius:20px;
+  }
+  .switch .slider::before{
+    position:absolute; content:""; height:14px; width:14px; left:2.5px; top:2.5px;
+    background:var(--paper); transition:.15s; border-radius:50%;
+  }
+  .switch input:checked + .slider{background:var(--ink);}
+  .switch input:checked + .slider::before{transform:translateX(15px);}
+
+  .chart-panel{padding:22px;}
+  .chart-head{display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:6px; flex-wrap:wrap; gap:10px;}
+  .chart-head h2{font-family:'Fraunces', serif; font-weight:600; font-size:19px; margin:0;}
+  .legend-row{display:flex; gap:16px; font-family:'IBM Plex Mono', monospace; font-size:11.5px; color:var(--ink-soft); flex-wrap:wrap;}
+  .legend-item{display:flex; align-items:center; gap:6px;}
+  .legend-swatch{width:16px;height:3px; border-radius:2px;}
+  .legend-dot{width:8px;height:8px;border-radius:50%;}
+
+  .chart-canvas-wrap{
+    height:420px; background:var(--paper); border:1px solid var(--line); border-radius:2px;
+    padding:8px 6px 4px; position:relative;
+  }
+  #chartSvg{width:100%; height:100%; display:block;}
+  #placeholder{
+    position:absolute; inset:0; display:flex; align-items:center; justify-content:center;
+    flex-direction:column; gap:8px; color:var(--ink-soft); font-size:13px; text-align:center; padding:20px;
+  }
+  #placeholder .big{font-family:'Fraunces', serif; font-size:20px; color:var(--ink); font-weight:600;}
+
+  .stat-row{display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:16px;}
+  .stat-card{border:1px solid var(--line); border-radius:2px; padding:12px 14px; background:var(--paper);}
+  .stat-card .label{font-family:'IBM Plex Mono', monospace; font-size:10.5px; text-transform:uppercase; letter-spacing:.06em; color:var(--ink-soft); display:flex; align-items:center; gap:6px;}
+  .stat-card .value{font-family:'Fraunces', serif; font-size:24px; font-weight:600; margin-top:4px;}
+  .stat-card .sub{font-size:11px; color:var(--ink-soft); margin-top:2px;}
+
+  .event-log{margin-top:16px; border:1px solid var(--line); border-radius:2px; background:var(--paper); padding:12px 14px; max-height:150px; overflow-y:auto;}
+  .event-log-title{font-family:'IBM Plex Mono', monospace; font-size:10.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-soft); margin-bottom:8px;}
+  .event-log-item{display:flex; align-items:baseline; gap:8px; font-size:12.5px; padding:3px 0; border-bottom:1px dashed var(--line);}
+  .event-log-item:last-child{border-bottom:none;}
+  .event-log-item .gen{font-family:'IBM Plex Mono', monospace; color:var(--ink-soft); min-width:52px;}
+  .event-log-empty{font-size:12px; color:var(--ink-soft); font-style:italic;}
+
+  .note{margin-top:18px; padding-top:14px; border-top:1px dashed var(--line); font-size:12.5px; color:var(--ink-soft); line-height:1.6;}
+  .note b{color:var(--ink);}
+  .note code{font-family:'IBM Plex Mono', monospace; background:var(--paper-deep); padding:1px 5px; border-radius:2px; font-size:11.5px;}
+
+  footer{margin-top:30px; text-align:center; font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div>
+      <p class="eyebrow">Trophic Simulation · 생태 실험 노트</p>
+      <h1>개체군 변동 실험실</h1>
+    </div>
+    <div class="field-diagram">
+      <div class="fd-node"><div class="fd-dot" style="border-color:var(--producer)"></div>생산자</div>
+      <div class="fd-arrow"></div>
+      <div class="fd-node"><div class="fd-dot" style="border-color:var(--consumer1)"></div>1차 소비자</div>
+      <div class="fd-arrow"></div>
+      <div class="fd-node"><div class="fd-dot" style="border-color:var(--consumer2)"></div>2차 소비자</div>
+    </div>
+  </header>
+
+  <div class="stage">
+    <!-- CONTROLS -->
+    <div class="panel controls">
+
+      <div class="group">
+        <div class="group-title"><span class="swatch sw-gen"></span>실험 범위</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">세대수</span><span class="field-value" id="v-gen">30</span></div>
+          <input type="range" id="gen" min="5" max="200" step="1" value="30">
+          <div class="hint">그래프의 x축 범위 (시뮬레이션할 세대 수)</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span class="swatch sw-producer"></span>생산자 (식물)</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">초기 생산자량</span><span class="field-value" id="v-p0">1000</span></div>
+          <input type="range" id="p0" min="100" max="5000" step="10" value="1000">
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span class="swatch sw-c1"></span>1차 소비자</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">초기 개체수</span><span class="field-value" id="v-c10">50</span></div>
+          <input type="range" id="c10" min="1" max="500" step="1" value="50">
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r1">0.30</span></div>
+          <input type="range" id="r1" min="0" max="1" step="0.01" value="0.30">
+          <div class="hint">섭취한 생산자량이 번식으로 전환되는 비율</div>
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">개체당 섭취량</span><span class="field-value" id="v-i1">4.0</span></div>
+          <input type="range" id="i1" min="0" max="20" step="0.1" value="4.0">
+          <div class="hint">1차 소비자 1개체가 한 세대에 먹는 생산자량</div>
+        </div>
+      </div>
+
+      <div class="group">
+        <div class="group-title"><span class="swatch sw-c2"></span>2차 소비자</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">초기 개체수</span><span class="field-value" id="v-c20">10</span></div>
+          <input type="range" id="c20" min="0" max="200" step="1" value="10">
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r2">0.25</span></div>
+          <input type="range" id="r2" min="0" max="1" step="0.01" value="0.25">
+          <div class="hint">섭취한 1차 소비자 수가 번식으로 전환되는 비율</div>
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">개체당 섭취량</span><span class="field-value" id="v-i2">3.0</span></div>
+          <input type="range" id="i2" min="0" max="20" step="0.1" value="3.0">
+          <div class="hint">2차 소비자 1개체가 한 세대에 먹는 1차 소비자 수</div>
+        </div>
+      </div>
+
+      <details class="advanced" open>
+        <summary>고급 설정</summary>
+
+        <div class="sub-heading">생산자 재생 조건</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">생산자 내재적 성장률</span><span class="field-value" id="v-rp">0.40</span></div>
+          <input type="range" id="rp" min="0" max="1" step="0.01" value="0.40">
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">생산자 수용력(최대량)</span><span class="field-value" id="v-k">3000</span></div>
+          <input type="range" id="k" min="500" max="10000" step="50" value="3000">
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">1차 소비자 자연사망률</span><span class="field-value" id="v-d1">0.10</span></div>
+          <input type="range" id="d1" min="0" max="1" step="0.01" value="0.10">
+        </div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">2차 소비자 자연사망률</span><span class="field-value" id="v-d2">0.10</span></div>
+          <input type="range" id="d2" min="0" max="1" step="0.01" value="0.10">
+        </div>
+
+        <div class="sub-heading">확률적 변수 (on/off)</div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-season"></span>계절 변화</div>
+            <label class="switch"><input type="checkbox" id="ev-season"><span class="slider"></span></label>
+          </div>
+          <div class="event-desc">세대마다 확률적으로 이상 계절(폭염·냉해 등)이 찾아와 생산자 성장률이 일시적으로 오르내립니다.</div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">발생 확률</span><span class="field-value" id="v-p-season">15%</span></div>
+            <input type="range" id="p-season" min="0" max="100" step="1" value="15">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-disaster"></span>자연재해</div>
+            <label class="switch"><input type="checkbox" id="ev-disaster"><span class="slider"></span></label>
+          </div>
+          <div class="event-desc">확률적으로 산불·홍수 같은 재해가 발생해 세 개체군 모두 그 세대에 급격히 줄어듭니다.</div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">발생 확률</span><span class="field-value" id="v-p-disaster">4%</span></div>
+            <input type="range" id="p-disaster" min="0" max="100" step="1" value="4">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-disease"></span>질병</div>
+            <label class="switch"><input type="checkbox" id="ev-disease"><span class="slider"></span></label>
+          </div>
+          <div class="event-desc">확률적으로 전염병이 돌아 1차 또는 2차 소비자 중 하나의 개체수가 크게 줄어듭니다.</div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">발생 확률</span><span class="field-value" id="v-p-disease">8%</span></div>
+            <input type="range" id="p-disease" min="0" max="100" step="1" value="8">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-mutation"></span>돌연변이</div>
+            <label class="switch"><input type="checkbox" id="ev-mutation"><span class="slider"></span></label>
+          </div>
+          <div class="event-desc">확률적으로 세 개체군 중 하나에서 돌연변이가 나타나 개체수가 갑자기 늘거나 줄어듭니다.</div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">발생 확률</span><span class="field-value" id="v-p-mutation">10%</span></div>
+            <input type="range" id="p-mutation" min="0" max="100" step="1" value="10">
+          </div>
+        </div>
+      </details>
+
+      <details class="advanced">
+        <summary>비생물 요소</summary>
+        <div class="event-desc" style="margin:8px 0 4px;">
+          온도·일조량·강수량·토양 비옥도를 켜고 수준을 조절하면, <b>가장 부족하거나 과한 요인</b>(최소의 법칙)이 생산자 성장률을 제한합니다. 100%가 가장 적합한 수준이며, 0%나 200%에 가까울수록 성장이 크게 억제됩니다.
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-temp"></span>온도</div>
+            <label class="switch"><input type="checkbox" class="abiotic-toggle" id="ab-temp"><span class="slider"></span></label>
+          </div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">수준</span><span class="field-value" id="v-l-temp">100%</span></div>
+            <input type="range" class="abiotic-level" id="l-temp" min="0" max="200" step="1" value="100">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-sun"></span>일조량</div>
+            <label class="switch"><input type="checkbox" class="abiotic-toggle" id="ab-sun"><span class="slider"></span></label>
+          </div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">수준</span><span class="field-value" id="v-l-sun">100%</span></div>
+            <input type="range" class="abiotic-level" id="l-sun" min="0" max="200" step="1" value="100">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-rain"></span>강수량</div>
+            <label class="switch"><input type="checkbox" class="abiotic-toggle" id="ab-rain"><span class="slider"></span></label>
+          </div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">수준</span><span class="field-value" id="v-l-rain">100%</span></div>
+            <input type="range" class="abiotic-level" id="l-rain" min="0" max="200" step="1" value="100">
+          </div>
+        </div>
+
+        <div class="event-block">
+          <div class="event-block-head">
+            <div class="event-name"><span class="swatch sw-soil"></span>토양 비옥도</div>
+            <label class="switch"><input type="checkbox" class="abiotic-toggle" id="ab-soil"><span class="slider"></span></label>
+          </div>
+          <div class="event-prob">
+            <div class="field-row"><span class="field-label">수준</span><span class="field-value" id="v-l-soil">100%</span></div>
+            <input type="range" class="abiotic-level" id="l-soil" min="0" max="200" step="1" value="100">
+          </div>
+        </div>
+
+        <div class="abiotic-readout" id="abioticReadout">
+          모두 꺼져 있음 — 생산자 성장률에 영향 없음 (환경 적합도 100%)
+        </div>
+      </details>
+
+      <button class="run-btn" id="runBtn">실험 실행 ▶</button>
+      <button class="reset-link" id="resetBtn">기본값으로 되돌리기</button>
+    </div>
+
+    <!-- CHART -->
+    <div class="panel chart-panel">
+      <div class="chart-head">
+        <h2>개체수 변동 그래프</h2>
+        <div class="legend-row">
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--producer)"></span>생산자량</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--consumer1)"></span>1차 소비자</div>
+          <div class="legend-item"><span class="legend-swatch" style="background:var(--consumer2)"></span>2차 소비자</div>
+        </div>
+      </div>
+      <div class="chart-canvas-wrap" id="chartWrap">
+        <svg id="chartSvg" xmlns="http://www.w3.org/2000/svg"></svg>
+        <div id="placeholder">
+          <div class="big">아직 실행된 실험이 없습니다</div>
+          <div>왼쪽에서 매개변수를 설정한 뒤 <b>실험 실행</b> 버튼을 눌러보세요.</div>
+        </div>
+      </div>
+
+      <div class="stat-row" id="statRow" style="display:none;">
+        <div class="stat-card">
+          <div class="label"><span class="swatch sw-producer"></span>최종 생산자량</div>
+          <div class="value" id="s-p">–</div>
+          <div class="sub" id="s-p-sub">&nbsp;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label"><span class="swatch sw-c1"></span>최종 1차 소비자</div>
+          <div class="value" id="s-c1">–</div>
+          <div class="sub" id="s-c1-sub">&nbsp;</div>
+        </div>
+        <div class="stat-card">
+          <div class="label"><span class="swatch sw-c2"></span>최종 2차 소비자</div>
+          <div class="value" id="s-c2">–</div>
+          <div class="sub" id="s-c2-sub">&nbsp;</div>
+        </div>
+      </div>
+
+      <div class="event-log" id="eventLog" style="display:none;">
+        <div class="event-log-title">발생한 사건 기록</div>
+        <div id="eventLogBody"></div>
+      </div>
+
+      <div class="note">
+        <b>계산 방식.</b> 매 세대마다 생산자는 <code>rP·P·(1-P/K)</code>만큼 스스로 자라고, 1차 소비자가 먹는 양(개체당 섭취량 × 개체수, 남은 생산자량 한도 내)만큼 줄어듭니다.
+        1차 소비자는 실제로 섭취한 양에 번식률을 곱한 만큼 새로 태어나고, 자연사망률만큼 줄고, 2차 소비자에게 먹힌 수만큼 줄어듭니다.
+        2차 소비자는 실제로 잡아먹은 1차 소비자 수에 번식률을 곱한 만큼 태어나고, 자연사망률만큼 줄어듭니다.
+        <b>고급 설정</b>에서 계절 변화·자연재해·질병·돌연변이를 켜면, 설정한 확률에 따라 매 세대 무작위로 해당 사건이 발생해 개체수에 추가 영향을 줍니다. <b>비생물 요소</b>(온도·일조량·강수량·토양 비옥도)를 켜면, 그 중 가장 부적합한 요인(최소의 법칙) 하나가 실험 내내 생산자 성장률을 일정하게 제한합니다. 모든 개체수는 0 미만으로 내려가지 않습니다.
+      </div>
+    </div>
+  </div>
+
+  <footer>세대수 · 생산자량 · 1차/2차 소비자 개체수 · 번식률 · 섭취량 · 확률적 사건을 직접 설정해 실험해보세요</footer>
+</div>
+
+<script>
+(function(){
+  const ids = ['gen','p0','c10','c20','r1','r2','i1','i2','rp','k','d1','d2','p-season','p-disaster','p-disease','p-mutation','l-temp','l-sun','l-rain','l-soil'];
+  const fmt = {
+    gen:v=>Math.round(v), p0:v=>Math.round(v), c10:v=>Math.round(v), c20:v=>Math.round(v),
+    r1:v=>parseFloat(v).toFixed(2), r2:v=>parseFloat(v).toFixed(2),
+    i1:v=>parseFloat(v).toFixed(1), i2:v=>parseFloat(v).toFixed(1),
+    rp:v=>parseFloat(v).toFixed(2), k:v=>Math.round(v),
+    d1:v=>parseFloat(v).toFixed(2), d2:v=>parseFloat(v).toFixed(2),
+    'p-season':v=>Math.round(v)+'%', 'p-disaster':v=>Math.round(v)+'%',
+    'p-disease':v=>Math.round(v)+'%', 'p-mutation':v=>Math.round(v)+'%',
+    'l-temp':v=>Math.round(v)+'%', 'l-sun':v=>Math.round(v)+'%',
+    'l-rain':v=>Math.round(v)+'%', 'l-soil':v=>Math.round(v)+'%'
+  };
+  const defaults = {
+    gen:30,p0:1000,c10:50,c20:10,r1:0.30,r2:0.25,i1:4.0,i2:3.0,rp:0.40,k:3000,d1:0.10,d2:0.10,
+    'p-season':15, 'p-disaster':4, 'p-disease':8, 'p-mutation':10,
+    'l-temp':100, 'l-sun':100, 'l-rain':100, 'l-soil':100
+  };
+  const eventToggleIds = ['ev-season','ev-disaster','ev-disease','ev-mutation'];
+  const abioticToggleIds = ['ab-temp','ab-sun','ab-rain','ab-soil'];
+  const ABIOTIC_LABELS = {temp:'온도', sun:'일조량', rain:'강수량', soil:'토양 비옥도'};
+  const ABIOTIC_COLORS = {temp:'#B85C38', sun:'#C99A2E', rain:'#3E5C8E', soil:'#6B4A2E'};
+
+  ids.forEach(id=>{
+    const el = document.getElementById(id);
+    const out = document.getElementById('v-'+id);
+    el.addEventListener('input', ()=>{
+      out.textContent = fmt[id](el.value);
+      if(id.startsWith('l-')) updateAbioticReadout();
+    });
+  });
+
+  function effectOf(level){
+    const e = 1 - Math.abs(level - 100) / 100;
+    return Math.max(0, Math.min(1, e));
+  }
+
+  function getAbioticFactors(){
+    return ['temp','sun','rain','soil'].map(key=>({
+      key,
+      enabled: document.getElementById('ab-'+key).checked,
+      level: parseFloat(document.getElementById('l-'+key).value)
+    }));
+  }
+
+  function abioticMultiplier(factors){
+    const active = factors.filter(f=>f.enabled);
+    if(active.length === 0) return {mult:1, limiting:null};
+    let worst = active[0];
+    let worstEffect = effectOf(worst.level);
+    active.forEach(f=>{
+      const e = effectOf(f.level);
+      if(e < worstEffect){ worstEffect = e; worst = f; }
+    });
+    return {mult:worstEffect, limiting:worst.key};
+  }
+
+  function updateAbioticReadout(){
+    const factors = getAbioticFactors();
+    const { mult, limiting } = abioticMultiplier(factors);
+    const box = document.getElementById('abioticReadout');
+    const active = factors.filter(f=>f.enabled);
+    if(active.length === 0){
+      box.innerHTML = '모두 꺼져 있음 — 생산자 성장률에 영향 없음 (환경 적합도 100%)';
+      return;
+    }
+    const pct = Math.round(mult*100);
+    const limName = ABIOTIC_LABELS[limiting];
+    const limColor = ABIOTIC_COLORS[limiting];
+    box.innerHTML = `현재 환경 적합도: <b>${pct}%</b> — 가장 제한적인 요인: <b style="color:${limColor}">${limName}</b> (생산자 성장률에 ×${(mult).toFixed(2)} 적용)`;
+  }
+
+  abioticToggleIds.forEach(id=>{
+    document.getElementById(id).addEventListener('change', updateAbioticReadout);
+  });
+  updateAbioticReadout();
+
+  document.getElementById('resetBtn').addEventListener('click', ()=>{
+    ids.forEach(id=>{
+      document.getElementById(id).value = defaults[id];
+      document.getElementById('v-'+id).textContent = fmt[id](defaults[id]);
+    });
+    eventToggleIds.forEach(id=>{ document.getElementById(id).checked = false; });
+    abioticToggleIds.forEach(id=>{ document.getElementById(id).checked = false; });
+    updateAbioticReadout();
+  });
+
+  function getParams(){
+    const p = {};
+    ids.forEach(id=>{ p[id.replace('p-','prob')] = parseFloat(document.getElementById(id).value); });
+    p.gen = parseFloat(document.getElementById('gen').value);
+    p.p0 = parseFloat(document.getElementById('p0').value);
+    p.c10 = parseFloat(document.getElementById('c10').value);
+    p.c20 = parseFloat(document.getElementById('c20').value);
+    p.r1 = parseFloat(document.getElementById('r1').value);
+    p.r2 = parseFloat(document.getElementById('r2').value);
+    p.i1 = parseFloat(document.getElementById('i1').value);
+    p.i2 = parseFloat(document.getElementById('i2').value);
+    p.rp = parseFloat(document.getElementById('rp').value);
+    p.k = parseFloat(document.getElementById('k').value);
+    p.d1 = parseFloat(document.getElementById('d1').value);
+    p.d2 = parseFloat(document.getElementById('d2').value);
+    p.probSeason = parseFloat(document.getElementById('p-season').value)/100;
+    p.probDisaster = parseFloat(document.getElementById('p-disaster').value)/100;
+    p.probDisease = parseFloat(document.getElementById('p-disease').value)/100;
+    p.probMutation = parseFloat(document.getElementById('p-mutation').value)/100;
+    p.enSeason = document.getElementById('ev-season').checked;
+    p.enDisaster = document.getElementById('ev-disaster').checked;
+    p.enDisease = document.getElementById('ev-disease').checked;
+    p.enMutation = document.getElementById('ev-mutation').checked;
+    const abiotic = abioticMultiplier(getAbioticFactors());
+    p.abioticMult = abiotic.mult;
+    p.abioticLimiting = abiotic.limiting;
+    return p;
+  }
+
+  const SEASONS = [
+    {name:'봄', mult:1.15},
+    {name:'여름(폭염)', mult:1.4},
+    {name:'가을', mult:1.0},
+    {name:'겨울(냉해)', mult:0.5}
+  ];
+
+  function simulate(p){
+    const N = Math.round(p.gen);
+    let P = p.p0, C1 = p.c10, C2 = p.c20;
+    const labels=[0], producerData=[P], c1Data=[C1], c2Data=[C2];
+    const events = [];
+
+    for(let t=1;t<=N;t++){
+      let growthMult = 1;
+      if(p.enSeason && Math.random() < p.probSeason){
+        const s = SEASONS[Math.floor(Math.random()*SEASONS.length)];
+        growthMult = s.mult;
+        events.push({gen:t, type:'season', label:'계절 변화', detail:`${s.name} — 생산자 성장률 ×${s.mult.toFixed(2)}`});
+      }
+
+      const growth = p.rp * P * (1 - P / p.k) * growthMult * p.abioticMult;
+
+      let consumed = p.i1 * C1;
+      if (consumed > P + growth) consumed = Math.max(0, P + growth);
+
+      let eaten1 = p.i2 * C2;
+      if (eaten1 > C1) eaten1 = C1;
+
+      const births1 = p.r1 * consumed;
+      const births2 = p.r2 * eaten1;
+
+      let Pn = P + growth - consumed;
+      let C1n = C1 + births1 - p.d1 * C1 - eaten1;
+      let C2n = C2 + births2 - p.d2 * C2;
+
+      if(p.enDisaster && Math.random() < p.probDisaster){
+        const survival = 0.3 + Math.random()*0.3;
+        Pn *= survival; C1n *= survival; C2n *= survival;
+        events.push({gen:t, type:'disaster', label:'자연재해', detail:`전체 개체군 약 ${Math.round((1-survival)*100)}% 감소`});
+      }
+
+      if(p.enDisease && Math.random() < p.probDisease){
+        const target = Math.random() < 0.5 ? 'c1' : 'c2';
+        const survival = 0.4 + Math.random()*0.3;
+        if(target === 'c1'){ C1n *= survival; }
+        else { C2n *= survival; }
+        events.push({gen:t, type:'disease', label:'질병', detail:`${target==='c1'?'1차':'2차'} 소비자 약 ${Math.round((1-survival)*100)}% 감소`});
+      }
+
+      if(p.enMutation && Math.random() < p.probMutation){
+        const r = Math.random();
+        const target = r < 0.33 ? 'p' : (r < 0.66 ? 'c1' : 'c2');
+        const dir = Math.random() < 0.5 ? -1 : 1;
+        const mag = 0.1 + Math.random()*0.2;
+        const factor = 1 + dir*mag;
+        if(target==='p'){ Pn *= factor; } else if(target==='c1'){ C1n *= factor; } else { C2n *= factor; }
+        const label = target==='p' ? '생산자' : (target==='c1' ? '1차 소비자' : '2차 소비자');
+        events.push({gen:t, type:'mutation', label:'돌연변이', detail:`${label} 개체수 ${dir>0?'+':''}${Math.round(dir*mag*100)}%`});
+      }
+
+      P = Math.max(0, Pn);
+      C1 = Math.max(0, C1n);
+      C2 = Math.max(0, C2n);
+
+      labels.push(t);
+      producerData.push(P);
+      c1Data.push(C1);
+      c2Data.push(C2);
+    }
+    return {labels, producerData, c1Data, c2Data, events};
+  }
+
+  const EVENT_COLORS = { season:'#3E6E8E', disaster:'#6E3E8E', disease:'#8E6E3E', mutation:'#2E8E6E' };
+
+  function niceMax(v){
+    if(v <= 0) return 10;
+    const p10 = Math.pow(10, Math.floor(Math.log10(v)));
+    const n = v / p10;
+    let step;
+    if(n <= 1) step = 1; else if(n <= 2) step = 2; else if(n <= 5) step = 5; else step = 10;
+    return step * p10;
+  }
+
+  function drawChart(result){
+    const wrap = document.getElementById('chartWrap');
+    const svg = document.getElementById('chartSvg');
+    const W = wrap.clientWidth || 800;
+    const H = wrap.clientHeight || 400;
+    svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
+    while(svg.firstChild) svg.removeChild(svg.firstChild);
+
+    const margin = {left:58, right:58, top:18, bottom:34};
+    const plotW = W - margin.left - margin.right;
+    const plotH = H - margin.top - margin.bottom;
+    const N = result.labels.length - 1;
+
+    const maxP = niceMax(Math.max(...result.producerData) * 1.08);
+    const maxC = niceMax(Math.max(...result.c1Data, ...result.c2Data, 1) * 1.15);
+
+    const xAt = i => margin.left + (N===0?0:(i/N)*plotW);
+    const yP = v => margin.top + plotH - (v/maxP)*plotH;
+    const yC = v => margin.top + plotH - (v/maxC)*plotH;
+
+    const ns = 'http://www.w3.org/2000/svg';
+    function el(tag, attrs){
+      const e = document.createElementNS(ns, tag);
+      for(const k in attrs) e.setAttribute(k, attrs[k]);
+      return e;
+    }
+
+    // background grid (based on producer axis, 4 divisions)
+    const gridSteps = 4;
+    for(let g=0; g<=gridSteps; g++){
+      const val = maxP * g / gridSteps;
+      const y = yP(val);
+      svg.appendChild(el('line', {x1:margin.left, x2:W-margin.right, y1:y, y2:y, stroke:'rgba(43,42,36,0.08)', 'stroke-width':1}));
+      const txt = el('text', {x:margin.left-8, y:y+3, 'text-anchor':'end', 'font-family':"'IBM Plex Mono', monospace", 'font-size':10, fill:'#4C6B44'});
+      txt.textContent = Math.round(val).toLocaleString();
+      svg.appendChild(txt);
+
+      const cVal = maxC * g / gridSteps;
+      const txt2 = el('text', {x:W-margin.right+8, y:y+3, 'text-anchor':'start', 'font-family':"'IBM Plex Mono', monospace", 'font-size':10, fill:'#8A3B32'});
+      txt2.textContent = Math.round(cVal).toLocaleString();
+      svg.appendChild(txt2);
+    }
+
+    // x axis ticks
+    const xStep = Math.max(1, Math.round(N/8));
+    for(let t=0; t<=N; t+=xStep){
+      const x = xAt(t);
+      svg.appendChild(el('line', {x1:x, x2:x, y1:margin.top, y2:H-margin.bottom, stroke:'rgba(43,42,36,0.06)', 'stroke-width':1}));
+      const txt = el('text', {x:x, y:H-margin.bottom+16, 'text-anchor':'middle', 'font-family':"'IBM Plex Mono', monospace", 'font-size':10, fill:'#5C5947'});
+      txt.textContent = t;
+      svg.appendChild(txt);
+    }
+    // axis line
+    svg.appendChild(el('line', {x1:margin.left, x2:W-margin.right, y1:H-margin.bottom, y2:H-margin.bottom, stroke:'#B9B29C', 'stroke-width':1}));
+
+    // event markers (vertical dashed lines)
+    result.events.forEach(ev=>{
+      const x = xAt(ev.gen);
+      const color = EVENT_COLORS[ev.type];
+      svg.appendChild(el('line', {x1:x, x2:x, y1:margin.top, y2:H-margin.bottom, stroke:color, 'stroke-width':1.2, 'stroke-dasharray':'3,3', opacity:0.6}));
+      const dot = el('circle', {cx:x, cy:margin.top+4, r:3.5, fill:color});
+      svg.appendChild(dot);
+    });
+
+    function pathFor(data, scale){
+      let d = '';
+      data.forEach((v,i)=>{
+        const x = xAt(i), y = scale(v);
+        d += (i===0? 'M':'L') + x.toFixed(1) + ',' + y.toFixed(1) + ' ';
+      });
+      return d.trim();
+    }
+
+    svg.appendChild(el('path', {d:pathFor(result.producerData, yP), fill:'none', stroke:'#4C6B44', 'stroke-width':2.4, 'stroke-linejoin':'round'}));
+    svg.appendChild(el('path', {d:pathFor(result.c1Data, yC), fill:'none', stroke:'#B9812E', 'stroke-width':2.4, 'stroke-linejoin':'round'}));
+    svg.appendChild(el('path', {d:pathFor(result.c2Data, yC), fill:'none', stroke:'#8A3B32', 'stroke-width':2.4, 'stroke-linejoin':'round'}));
+
+    // axis titles
+    const t1 = el('text', {x:margin.left, y:12, 'font-family':"'IBM Plex Mono', monospace", 'font-size':10, fill:'#4C6B44'});
+    t1.textContent = '생산자량';
+    svg.appendChild(t1);
+    const t2 = el('text', {x:W-margin.right, y:12, 'text-anchor':'end', 'font-family':"'IBM Plex Mono', monospace", 'font-size':10, fill:'#8A3B32'});
+    t2.textContent = '소비자 개체수';
+    svg.appendChild(t2);
+  }
+
+  function renderEventLog(events){
+    const box = document.getElementById('eventLog');
+    const body = document.getElementById('eventLogBody');
+    body.innerHTML = '';
+    if(!events.length){
+      box.style.display = 'block';
+      const p = document.createElement('div');
+      p.className = 'event-log-empty';
+      p.textContent = '이번 실행에서는 확률적 사건이 발생하지 않았습니다.';
+      body.appendChild(p);
+      return;
+    }
+    box.style.display = 'block';
+    events.forEach(ev=>{
+      const row = document.createElement('div');
+      row.className = 'event-log-item';
+      row.innerHTML = `<span class="gen">세대 ${ev.gen}</span>` +
+        `<span class="swatch" style="background:${EVENT_COLORS[ev.type]}"></span>` +
+        `<span><b>${ev.label}</b> — ${ev.detail}</span>`;
+      body.appendChild(row);
+    });
+  }
+
+  let lastResult = null;
+
+  function runAndRender(){
+    const p = getParams();
+    const result = simulate(p);
+    lastResult = result;
+
+    document.getElementById('placeholder').style.display = 'none';
+    document.getElementById('statRow').style.display = 'grid';
+
+    drawChart(result);
+
+    const lastIdx = result.labels.length - 1;
+    const startP = result.producerData[0], startC1 = result.c1Data[0], startC2 = result.c2Data[0];
+    const endP = result.producerData[lastIdx], endC1 = result.c1Data[lastIdx], endC2 = result.c2Data[lastIdx];
+
+    document.getElementById('s-p').textContent = Math.round(endP).toLocaleString();
+    document.getElementById('s-c1').textContent = Math.round(endC1).toLocaleString();
+    document.getElementById('s-c2').textContent = Math.round(endC2).toLocaleString();
+
+    const trend = (start,end)=>{
+      if(end < 0.5 && start > 0.5) return '전멸';
+      const diff = end-start;
+      if(Math.abs(diff) < Math.max(start,1)*0.02) return '거의 변화 없음';
+      const pct = Math.round((diff/Math.max(start,1))*100);
+      return pct>0 ? `초기 대비 +${pct}%` : `초기 대비 ${pct}%`;
+    };
+    document.getElementById('s-p-sub').textContent = trend(startP,endP);
+    document.getElementById('s-c1-sub').textContent = trend(startC1,endC1);
+    document.getElementById('s-c2-sub').textContent = trend(startC2,endC2);
+
+    renderEventLog(result.events);
+  }
+
+  document.getElementById('runBtn').addEventListener('click', runAndRender);
+
+  window.addEventListener('resize', ()=>{
+    if(lastResult) drawChart(lastResult);
+  });
+})();
+</script>
+</body>
+</html>
