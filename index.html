@@ -117,14 +117,6 @@
   }
   .run-btn:hover{background:#454235;}
   .run-btn:active{transform:scale(0.99);}
-  .balance-btn{
-    width:100%; margin-top:10px; padding:12px 16px; background:transparent;
-    color:var(--producer); border:1.5px solid var(--producer); border-radius:2px;
-    font-family:'IBM Plex Mono', monospace; font-size:12.5px; letter-spacing:.05em;
-    text-transform:uppercase; cursor:pointer; transition:background .12s ease, color .12s ease;
-  }
-  .balance-btn:hover{background:var(--producer); color:var(--paper-deep);}
-  .balance-btn:active{transform:scale(0.99);}
   .reset-link{
     display:block; text-align:center; margin-top:10px; font-size:12px; color:var(--ink-soft);
     text-decoration:underline; cursor:pointer; background:none; border:none; font-family:inherit;
@@ -205,6 +197,32 @@
   .note b{color:var(--ink);}
   .note code{font-family:'IBM Plex Mono', monospace; background:var(--paper-deep); padding:1px 5px; border-radius:2px; font-size:11.5px;}
 
+  .playback-panel{margin-top:18px; padding-top:16px; border-top:1px dashed var(--line);}
+  .playback-head{display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;}
+  .playback-head h3{font-family:'Fraunces', serif; font-weight:600; font-size:16px; margin:0;}
+  .playback-controls{display:flex; align-items:center; gap:12px;}
+  .play-btn{
+    padding:8px 16px; background:var(--ink); color:var(--paper); border:none; border-radius:2px;
+    font-family:'IBM Plex Mono', monospace; font-size:12px; letter-spacing:.04em; cursor:pointer;
+    min-width:92px;
+  }
+  .play-btn:hover{background:#454235;}
+  .play-btn:disabled{background:var(--line); cursor:not-allowed;}
+  .gen-counter{font-family:'IBM Plex Mono', monospace; font-size:12px; color:var(--ink-soft); min-width:96px;}
+
+  .stage-row{display:flex; justify-content:space-around; align-items:flex-end; gap:14px; padding:14px 10px 6px; background:var(--paper); border:1px solid var(--line); border-radius:2px;}
+  .stage-col{display:flex; flex-direction:column; align-items:center; gap:8px; flex:1;}
+  .bar-track{
+    width:44px; height:150px; background:var(--paper-deep); border:1px solid var(--line);
+    border-radius:2px; position:relative; overflow:hidden;
+  }
+  .bar-fill{position:absolute; left:0; right:0; bottom:0; height:0%; transition:height .18s linear;}
+  .stage-value{font-family:'IBM Plex Mono', monospace; font-size:13px; font-weight:600; color:var(--ink);}
+  .stage-label{display:flex; align-items:center; gap:5px; font-size:11.5px; color:var(--ink-soft);}
+
+  .scrubber-row{margin-top:12px;}
+  .scrubber-row input[type=range]{margin:2px 0 0;}
+
   footer{margin-top:30px; text-align:center; font-size:11px; color:var(--ink-soft); font-family:'IBM Plex Mono', monospace;}
 </style>
 </head>
@@ -232,8 +250,8 @@
       <div class="group">
         <div class="group-title"><span class="swatch sw-gen"></span>실험 범위</div>
         <div class="field">
-          <div class="field-row"><span class="field-label">세대수</span><span class="field-value" id="v-gen">30</span></div>
-          <input type="range" id="gen" min="5" max="200" step="1" value="30">
+          <div class="field-row"><span class="field-label">세대수</span><span class="field-value" id="v-gen">100</span></div>
+          <input type="range" id="gen" min="5" max="200" step="1" value="100">
           <div class="hint">그래프의 x축 범위 (시뮬레이션할 세대 수)</div>
         </div>
       </div>
@@ -253,14 +271,14 @@
           <input type="range" id="c10" min="1" max="500" step="1" value="50">
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r1">0.30</span></div>
-          <input type="range" id="r1" min="0" max="1" step="0.01" value="0.30">
+          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r1">0.35</span></div>
+          <input type="range" id="r1" min="0" max="1" step="0.01" value="0.35">
           <div class="hint">섭취한 생산자량이 번식으로 전환되는 비율</div>
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">개체당 섭취량</span><span class="field-value" id="v-i1">4.0</span></div>
-          <input type="range" id="i1" min="0" max="20" step="0.1" value="4.0">
-          <div class="hint">1차 소비자 1개체가 한 세대에 먹는 생산자량</div>
+          <div class="field-row"><span class="field-label">개체당 최대 섭취량</span><span class="field-value" id="v-i1">8.0</span></div>
+          <input type="range" id="i1" min="0" max="20" step="0.1" value="8.0">
+          <div class="hint">생산자가 충분할 때 1차 소비자 1개체가 한 세대에 먹을 수 있는 최대 생산자량 (생산자가 적으면 실제 섭취량은 이보다 낮음)</div>
         </div>
       </div>
 
@@ -271,14 +289,14 @@
           <input type="range" id="c20" min="0" max="200" step="1" value="10">
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r2">0.25</span></div>
-          <input type="range" id="r2" min="0" max="1" step="0.01" value="0.25">
+          <div class="field-row"><span class="field-label">번식률</span><span class="field-value" id="v-r2">0.20</span></div>
+          <input type="range" id="r2" min="0" max="1" step="0.01" value="0.20">
           <div class="hint">섭취한 1차 소비자 수가 번식으로 전환되는 비율</div>
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">개체당 섭취량</span><span class="field-value" id="v-i2">3.0</span></div>
-          <input type="range" id="i2" min="0" max="20" step="0.1" value="3.0">
-          <div class="hint">2차 소비자 1개체가 한 세대에 먹는 1차 소비자 수</div>
+          <div class="field-row"><span class="field-label">개체당 최대 섭취량</span><span class="field-value" id="v-i2">4.0</span></div>
+          <input type="range" id="i2" min="0" max="20" step="0.1" value="4.0">
+          <div class="hint">1차 소비자가 충분할 때 2차 소비자 1개체가 한 세대에 먹을 수 있는 최대 개체 수 (1차 소비자가 적으면 실제 섭취량은 이보다 낮음)</div>
         </div>
       </div>
 
@@ -287,16 +305,29 @@
 
         <div class="sub-heading">생산자 재생 조건</div>
         <div class="field">
-          <div class="field-row"><span class="field-label">생산자 내재적 성장률</span><span class="field-value" id="v-rp">0.40</span></div>
-          <input type="range" id="rp" min="0" max="1" step="0.01" value="0.40">
+          <div class="field-row"><span class="field-label">생산자 내재적 성장률</span><span class="field-value" id="v-rp">1.10</span></div>
+          <input type="range" id="rp" min="0" max="2" step="0.01" value="1.10">
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">생산자 수용력(최대량)</span><span class="field-value" id="v-k">3000</span></div>
-          <input type="range" id="k" min="500" max="10000" step="50" value="3000">
+          <div class="field-row"><span class="field-label">생산자 수용력(최대량)</span><span class="field-value" id="v-k">5000</span></div>
+          <input type="range" id="k" min="500" max="10000" step="50" value="5000">
+        </div>
+
+        <div class="sub-heading">포식 포화 상수 (Type Ⅱ 섭취 반응)</div>
+        <div class="field">
+          <div class="field-row"><span class="field-label">1차 소비자 반포화 상수</span><span class="field-value" id="v-h1">3000</span></div>
+          <input type="range" id="h1" min="100" max="8000" step="50" value="3000">
+          <div class="hint">생산자량이 이 값에 가까워지면 1차 소비자의 개체당 섭취량이 최대치의 절반에 도달 (값이 클수록 섭취량이 서서히 포화됨)</div>
         </div>
         <div class="field">
-          <div class="field-row"><span class="field-label">1차 소비자 자연사망률</span><span class="field-value" id="v-d1">0.10</span></div>
-          <input type="range" id="d1" min="0" max="1" step="0.01" value="0.10">
+          <div class="field-row"><span class="field-label">2차 소비자 반포화 상수</span><span class="field-value" id="v-h2">30</span></div>
+          <input type="range" id="h2" min="5" max="500" step="5" value="30">
+          <div class="hint">1차 소비자 개체수가 이 값에 가까워지면 2차 소비자의 개체당 섭취량이 최대치의 절반에 도달</div>
+        </div>
+
+        <div class="field">
+          <div class="field-row"><span class="field-label">1차 소비자 자연사망률</span><span class="field-value" id="v-d1">0.20</span></div>
+          <input type="range" id="d1" min="0" max="1" step="0.01" value="0.20">
         </div>
         <div class="field">
           <div class="field-row"><span class="field-label">2차 소비자 자연사망률</span><span class="field-value" id="v-d2">0.10</span></div>
@@ -455,10 +486,40 @@
       </div>
 
       <div class="note">
-        <b>계산 방식.</b> 매 세대마다 생산자는 <code>rP·P·(1-P/K)</code>만큼 스스로 자라고, 1차 소비자가 먹는 양(개체당 섭취량 × 개체수, 남은 생산자량 한도 내)만큼 줄어듭니다.
-        1차 소비자는 실제로 섭취한 양에 번식률을 곱한 만큼 새로 태어나고, 자연사망률만큼 줄고, 2차 소비자에게 먹힌 수만큼 줄어듭니다.
-        2차 소비자는 실제로 잡아먹은 1차 소비자 수에 번식률을 곱한 만큼 태어나고, 자연사망률만큼 줄어듭니다.
+        <b>계산 방식.</b> 매 세대마다 생산자는 <code>rP·P·(1-P/K)</code>만큼 스스로 자라고, 1차 소비자가 먹는 양만큼 줄어듭니다. 이때 1차 소비자의 개체당 섭취량은 생산자량이 <b>반포화 상수</b>에 가까워질수록 최대치에 서서히 가까워지는 <b>포화형(Type Ⅱ)</b> 반응이라, 생산자가 아주 많아져도 소비자가 먹는 양이 무한정 늘지 않습니다. 2차 소비자가 1차 소비자를 잡아먹는 양도 같은 방식으로 포화됩니다.
+        1차 소비자는 실제로 섭취한 양에 번식률을 곱한 만큼 새로 태어나고, 자연사망률만큼 줄고, 2차 소비자에게 먹힌 수만큼 줄어듭니다. 2차 소비자는 실제로 잡아먹은 1차 소비자 수에 번식률을 곱한 만큼 태어나고, 자연사망률만큼 줄어듭니다.
+        <b>기본값은 세 개체군이 전멸하거나 폭발하지 않고, 생산자 증가 → 1차 소비자 증가 → 생산자 감소 → 1차 소비자 감소(2차 소비자는 한 박자 늦게 같은 흐름을 따라감) 형태로 계속 오르내리는 진짜 포식-피식 순환이 나타나도록 미리 찾아 맞춰둔 값</b>입니다. 이 포화 반응이 없으면(즉 섭취량이 개체수에 단순 비례하면) 이런 순환은 아주 쉽게 무너져서 한쪽이 전멸하거나 그래프가 평평하게 멈춰버립니다.
         <b>고급 설정</b>에서 계절 변화·자연재해·질병·돌연변이를 켜면, 설정한 확률에 따라 매 세대 무작위로 해당 사건이 발생해 개체수에 추가 영향을 줍니다. <b>비생물 요소</b>(온도·일조량·강수량·토양 비옥도)를 켜면, 그 중 가장 부적합한 요인(최소의 법칙) 하나가 실험 내내 생산자 성장률을 일정하게 제한합니다. 모든 개체수는 0 미만으로 내려가지 않습니다.
+      </div>
+
+      <div class="playback-panel">
+        <div class="playback-head">
+          <h3>세대별 재생</h3>
+          <div class="playback-controls">
+            <button class="play-btn" id="playBtn">▶ 재생</button>
+            <span class="gen-counter" id="genCounter">세대 0 / –</span>
+          </div>
+        </div>
+        <div class="stage-row">
+          <div class="stage-col">
+            <div class="bar-track"><div class="bar-fill" id="bar-p" style="background:var(--producer)"></div></div>
+            <div class="stage-value" id="val-p">–</div>
+            <div class="stage-label"><span class="swatch sw-producer"></span>생산자</div>
+          </div>
+          <div class="stage-col">
+            <div class="bar-track"><div class="bar-fill" id="bar-c1" style="background:var(--consumer1)"></div></div>
+            <div class="stage-value" id="val-c1">–</div>
+            <div class="stage-label"><span class="swatch sw-c1"></span>1차 소비자</div>
+          </div>
+          <div class="stage-col">
+            <div class="bar-track"><div class="bar-fill" id="bar-c2" style="background:var(--consumer2)"></div></div>
+            <div class="stage-value" id="val-c2">–</div>
+            <div class="stage-label"><span class="swatch sw-c2"></span>2차 소비자</div>
+          </div>
+        </div>
+        <div class="scrubber-row">
+          <input type="range" id="scrubber" min="0" max="60" step="1" value="0">
+        </div>
       </div>
     </div>
   </div>
@@ -468,12 +529,13 @@
 
 <script>
 (function(){
-  const ids = ['gen','p0','c10','c20','r1','r2','i1','i2','rp','k','d1','d2','p-season','p-disaster','p-disease','p-mutation','l-temp','l-sun','l-rain','l-soil'];
+  const ids = ['gen','p0','c10','c20','r1','r2','i1','i2','rp','k','h1','h2','d1','d2','p-season','p-disaster','p-disease','p-mutation','l-temp','l-sun','l-rain','l-soil'];
   const fmt = {
     gen:v=>Math.round(v), p0:v=>Math.round(v), c10:v=>Math.round(v), c20:v=>Math.round(v),
     r1:v=>parseFloat(v).toFixed(2), r2:v=>parseFloat(v).toFixed(2),
     i1:v=>parseFloat(v).toFixed(1), i2:v=>parseFloat(v).toFixed(1),
     rp:v=>parseFloat(v).toFixed(2), k:v=>Math.round(v),
+    h1:v=>Math.round(v), h2:v=>Math.round(v),
     d1:v=>parseFloat(v).toFixed(2), d2:v=>parseFloat(v).toFixed(2),
     'p-season':v=>Math.round(v)+'%', 'p-disaster':v=>Math.round(v)+'%',
     'p-disease':v=>Math.round(v)+'%', 'p-mutation':v=>Math.round(v)+'%',
@@ -481,7 +543,7 @@
     'l-rain':v=>Math.round(v)+'%', 'l-soil':v=>Math.round(v)+'%'
   };
   const defaults = {
-    gen:30,p0:1000,c10:50,c20:10,r1:0.30,r2:0.25,i1:4.0,i2:3.0,rp:0.40,k:3000,d1:0.10,d2:0.10,
+    gen:100,p0:1000,c10:50,c20:10,r1:0.35,r2:0.20,i1:8.0,i2:4.0,rp:1.10,k:5000,h1:3000,h2:30,d1:0.20,d2:0.10,
     'p-season':15, 'p-disaster':4, 'p-disease':8, 'p-mutation':10,
     'l-temp':100, 'l-sun':100, 'l-rain':100, 'l-soil':100
   };
@@ -606,10 +668,12 @@
 
       const growth = p.rp * P * (1 - P / p.k) * growthMult * p.abioticMult;
 
-      let consumed = p.i1 * C1;
+      const perCapita1 = p.i1 * P / (p.h1 + P);
+      let consumed = perCapita1 * C1;
       if (consumed > P + growth) consumed = Math.max(0, P + growth);
 
-      let eaten1 = p.i2 * C2;
+      const perCapita2 = p.i2 * C1 / (p.h2 + C1);
+      let eaten1 = perCapita2 * C2;
       if (eaten1 > C1) eaten1 = C1;
 
       const births1 = p.r1 * consumed;
@@ -808,12 +872,76 @@
     document.getElementById('s-c2-sub').textContent = trend(startC2,endC2);
 
     renderEventLog(result.events);
+
+    resetPlayback();
   }
 
   document.getElementById('runBtn').addEventListener('click', runAndRender);
 
   window.addEventListener('resize', ()=>{
     if(lastResult) drawChart(lastResult);
+  });
+
+  // ---- generation-by-generation playback ----
+  let playbackTimer = null;
+  let playbackIndex = 0;
+
+  function setPlaybackFrame(i){
+    const r = lastResult;
+    if(!r) return;
+    const N = r.labels.length - 1;
+    i = Math.max(0, Math.min(N, i));
+    playbackIndex = i;
+
+    const maxP = Math.max(...r.producerData, 1);
+    const maxC = Math.max(...r.c1Data, ...r.c2Data, 1);
+
+    document.getElementById('bar-p').style.height = (r.producerData[i] / maxP * 100) + '%';
+    document.getElementById('bar-c1').style.height = (r.c1Data[i] / maxC * 100) + '%';
+    document.getElementById('bar-c2').style.height = (r.c2Data[i] / maxC * 100) + '%';
+
+    document.getElementById('val-p').textContent = Math.round(r.producerData[i]).toLocaleString();
+    document.getElementById('val-c1').textContent = Math.round(r.c1Data[i]).toLocaleString();
+    document.getElementById('val-c2').textContent = Math.round(r.c2Data[i]).toLocaleString();
+
+    document.getElementById('genCounter').textContent = `세대 ${i} / ${N}`;
+    const scrub = document.getElementById('scrubber');
+    scrub.max = N;
+    scrub.value = i;
+  }
+
+  function stopPlayback(){
+    if(playbackTimer){ clearInterval(playbackTimer); playbackTimer = null; }
+    document.getElementById('playBtn').textContent = '▶ 재생';
+  }
+
+  function startPlayback(){
+    if(!lastResult) runAndRender();
+    const r = lastResult;
+    if(!r) return;
+    const N = r.labels.length - 1;
+    if(playbackIndex >= N) { playbackIndex = 0; setPlaybackFrame(0); }
+    document.getElementById('playBtn').textContent = '❚❚ 일시정지';
+    playbackTimer = setInterval(()=>{
+      if(playbackIndex >= N){ stopPlayback(); return; }
+      setPlaybackFrame(playbackIndex + 1);
+    }, 180);
+  }
+
+  function resetPlayback(){
+    stopPlayback();
+    playbackIndex = 0;
+    setPlaybackFrame(0);
+  }
+
+  document.getElementById('playBtn').addEventListener('click', ()=>{
+    if(playbackTimer){ stopPlayback(); } else { startPlayback(); }
+  });
+
+  document.getElementById('scrubber').addEventListener('input', (e)=>{
+    stopPlayback();
+    if(!lastResult) return;
+    setPlaybackFrame(parseInt(e.target.value, 10));
   });
 })();
 </script>
